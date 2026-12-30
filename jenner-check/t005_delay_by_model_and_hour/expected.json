@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-30T08:39:12.575473Z",
+  "_captured_run_id": "r_43e5977e81844f57bcd6ceb5bd952732",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Table G_A.F_W_P_A_AR4 created, with 16 rows and 31 columns.",
+    "NOTE: Table WORK.R4 created, with 4 rows and 2 columns.",
+    "NOTE: Table WORK.BBB created, with 10 rows and 3 columns.",
+    "NOTE: Table G_A.DELAY_HOUR created, with 7 rows and 2 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

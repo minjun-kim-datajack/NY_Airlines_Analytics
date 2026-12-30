@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-30T08:39:11.554362Z",
+  "_captured_run_id": "r_5c9977c46dc7461c991528621c382917",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Table WORK.DESTDELAYS created, with 5 rows and 3 columns.",
+    "NOTE: Table WORK.ENG_DELAYSV2 created, with 10 rows and 7 columns.",
+    "NOTE: Table WORK.MANY_DELAYV2 created, with 10 rows and 4 columns.",
+    "NOTE: Table WORK.AIRLINE_ARRDELAY created, with 10 rows and 9 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

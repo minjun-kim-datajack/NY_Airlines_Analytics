@@ -1,0 +1,155 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname g_a "."; /* stands in for the original C:\ path */
+NOTE: Libref G_A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_8c8ff0231be84476b9537f6838d116d5
+3          libname planes_d ".";
+NOTE: Libref PLANES_D refers to the same physical library as G_A.
+NOTE: Libref PLANES_D was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_8c8ff0231be84476b9537f6838d116d5
+4
+5          /* small stand-ins for the nycflights13 tables the script reads */
+6          data g_a.airlines;
+7            input carrier $ name $20.;
+8            datalines;
+12         ;
+
+NOTE: The data set G_A.AIRLINES has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+13         data g_a.airports;
+14           input faa $ name $12. lat lon alt;
+15           datalines;
+19         ;
+
+NOTE: The data set G_A.AIRPORTS has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+20         data g_a.planes;
+21           input tailnum $ year type $ manufacturer $ model $ engines seats speed engine $;
+22           datalines;
+27         ;
+
+NOTE: The data set G_A.PLANES has 4 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+28         data g_a.flights;
+29           input year month day hour carrier $ tailnum $ flight origin $ dest $ dep_delay arr_delay arr_time air_time distance time_hour $13.;
+30           datalines;
+41         ;
+
+NOTE: The data set G_A.FLIGHTS has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+42         data g_a.weather;
+43           input origin $ year month day hour temp dewp humid wind_dir wind_speed wind_gust precip pressure visib time_hour $13.;
+44           datalines;
+55         ;
+56
+
+NOTE: The data set G_A.WEATHER has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+57         PROC SQL;
+58         CREATE TABLE g_a.F_W_P_A_AR4 AS
+59         SELECT f.carrier, f.month, f.tailnum, f.dep_delay, f.arr_delay, f.flight, f.origin, f.dest, f.distance, f.time_hour, f.air_time,  w.temp, w.dewp, w.humid, w.wind_dir, w.wind_speed, w.wind_gust,
+60         w.precip, w.pressure, w.visib, p.type, p.manufacturer, p.model, p.engines, p.seats, p.engine, a.name AS airline_name,
+61         ar.name AS airport_name, ar.lat AS Latitude, ar.lon AS Longitude, ar.alt AS Airport_Altitude
+62         	FROM g_a.flights AS f, g_a.weather AS w, g_a.planes AS p, g_a.airlines AS a, g_a.airports AS ar
+63         	WHERE f.time_hour = w.time_hour
+64         	AND f.tailnum = p.tailnum
+65         	AND f.carrier = a.carrier
+66         	AND f.origin = ar.faa /*not matched to destination*/
+67         ;
+NOTE: Table G_A.F_W_P_A_AR4 created, with 16 rows and 31 columns.
+68         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.07 seconds
+      cpu time            0.07 seconds
+      
+
+69         RUN;
+70         PROC SQL;
+71         SELECT origin, max(dewp) AS Max_dewp, min(dewp) AS Min_dewp, avg(dewp) AS Avg_dewp, avg(dep_delay) AS Dep_delay, avg(arr_delay) AS Arr_delay
+72         FROM g_a.F_W_P_A_AR4
+73         GROUP BY 1;
+74         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+75         RUN;
+76
+77         /*Humid*/
+78
+79         PROC SQL;
+80         SELECT origin, max(humid) AS Max_humid, min(humid) AS Min_humid, avg(humid) AS Avg_humid, avg(dep_delay) AS Dep_delay, avg(arr_delay) AS Arr_delay
+81         FROM g_a.F_W_P_A_AR4
+82         GROUP BY 1;
+83         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+84         RUN;
+85
+86         /*Wind_dir*/
+87
+88         PROC SQL;
+89         SELECT origin, max(wind_dir) AS Max_wind_dir, min(wind_dir) AS Min_wind_dir, avg(wind_dir) AS Avg_wind_dir, avg(dep_delay) AS Dep_delay, avg(arr_delay) AS Arr_delay
+90         FROM g_a.F_W_P_A_AR4
+91         GROUP BY 1;
+92         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+93         RUN;
+94
+95         /*Wind_gust*/
+96
+97         PROC SQL;
+98         SELECT origin, max(wind_gust) AS Max_wind_gust, min(wind_gust) AS Min_wind_gust, avg(wind_gust) AS Avg_wind_gust, avg(dep_delay) AS Dep_delay, avg(arr_delay) AS Arr_delay
+99         FROM g_a.F_W_P_A_AR4
+100        GROUP BY 1;
+101        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+102        RUN;
+103
+104        /*Precip*/
+105
+106        PROC SQL;
+107        SELECT origin, max(precip) AS Max_precip, min(precip) AS Min_precip, avg(precip) AS Avg_precipt, avg(dep_delay) AS Dep_delay, avg(arr_delay) AS Arr_delay
+108        FROM g_a.F_W_P_A_AR4
+109        GROUP BY 1;
+110        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+111        RUN;

@@ -1,0 +1,195 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname g_a "."; /* stands in for the original C:\ path */
+NOTE: Libref G_A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_5c9977c46dc7461c991528621c382917
+3          libname planes_d ".";
+NOTE: Libref PLANES_D refers to the same physical library as G_A.
+NOTE: Libref PLANES_D was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_5c9977c46dc7461c991528621c382917
+4
+5          /* small stand-ins for the nycflights13 tables the script reads */
+6          data g_a.airlines;
+7            input carrier $ name $20.;
+8            datalines;
+12         ;
+
+NOTE: The data set G_A.AIRLINES has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+13         data g_a.airports;
+14           input faa $ name $12. lat lon alt;
+15           datalines;
+19         ;
+
+NOTE: The data set G_A.AIRPORTS has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+20         data g_a.planes;
+21           input tailnum $ year type $ manufacturer $ model $ engines seats speed engine $;
+22           datalines;
+27         ;
+
+NOTE: The data set G_A.PLANES has 4 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+28         data g_a.flights;
+29           input year month day hour carrier $ tailnum $ flight origin $ dest $ dep_delay arr_delay arr_time air_time distance time_hour $13.;
+30           datalines;
+41         ;
+
+NOTE: The data set G_A.FLIGHTS has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+42         data g_a.weather;
+43           input origin $ year month day hour temp dewp humid wind_dir wind_speed wind_gust precip pressure visib time_hour $13.;
+44           datalines;
+55         ;
+56
+
+NOTE: The data set G_A.WEATHER has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+57         proc sql;
+58         CREATE TABLE DestDelays AS
+59         	SELECT DISTINCT F.dest, avg(dep_delay) AS DepartureDel, avg(arr_delay) AS ArrivalDel
+60         	FROM planes_d.flights AS F
+61         	GROUP BY f.dest;
+NOTE: Table WORK.DESTDELAYS created, with 5 rows and 3 columns.
+62         	quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+63         	run;
+64
+65         /*This query checks engine and model with assosiated delays.*/
+66         proc sql;
+67         CREATE TABLE Eng_Delaysv2 AS
+68         	SELECT F.time_hour, P.model,COUNT(f.flight) AS No_OfFlights,P.seats, P.tailnum AS FlightNo, avg(P.engines) AS Avg_Engines, F.arr_delay
+69         	FROM planes_d.planes AS P, planes_d.flights AS F
+70         		WHERE P.tailnum=f.tailnum
+71         	GROUP BY P.model
+72         	ORDER BY 5 DESC;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.ENG_DELAYSV2 created, with 10 rows and 7 columns.
+73         	quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+74         	run;
+75         /* This query checks the year of manufacturing with delays. It joins two tables plane and flights using tailnumber. */
+76         proc sql;
+77         CREATE TABLE ManY_Delayv2 AS
+78         	SELECT P.year,P.manufacturer,avg(F.dep_delay) AS Departure_Delay, avg(F.arr_delay) AS Arrival_Delay
+79         	FROM planes_d.planes AS P, planes_d.flights AS F
+80         		WHERE P.tailnum=F.tailnum
+81         	GROUP BY P.manufacturer
+82         	ORDER BY 3 DESC;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.MANY_DELAYV2 created, with 10 rows and 4 columns.
+83         	quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+84         	run;
+85
+86         /*This query checks the airline vs delays*/
+87         proc sql;
+88         CREATE TABLE Airline_Arrdelay AS
+89         	SELECT P.type, A.name, engines, model, F.origin, F.dest, count(flight) AS Number_ofFlights, avg(F.arr_delay) AS Arrival_Delay, avg(F.dep_delay) AS Departure_Delay
+90         	FROM planes_d.planes AS P, planes_d.flights AS F, planes_d.airlines AS A
+91         		WHERE P.tailnum=F.tailnum
+92         		AND A.carrier=F.carrier
+93         	GROUP BY origin
+94         	ORDER BY 4, 5 DESC;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.AIRLINE_ARRDELAY created, with 10 rows and 9 columns.
+95         	quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+96         	run;
+97         /*This query checks the speed and arrival delay and check with inner join */
+98         proc sql;
+99         CREATE TABLE Speed_AD AS
+100        	SELECT DISTINCT(P.tailnum), P.type, max(P.speed) AS Speed, engines, model, avg(F.arr_delay) AS Arrival_Delay, avg(F.dep_delay) AS Departure_Delay
+101        	FROM planes_d.planes AS P
+102        		INNER JOIN planes_d.flights AS F
+103        			ON P.tailnum=F.tailnum
+104        		INNER JOIN planes_d.airlines AS A
+105        			ON F.carrier=A.carrier
+106        	WHERE P.speed IS NOT NULL
+107        	GROUP BY P.tailnum
+108        	ORDER BY 4 DESC, 5 DESC;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.SPEED_AD created, with 1 rows and 7 columns.
+109        	quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+110        	run;
+111
+112        /* This query checks how origin can impact arrival delay - origin, dest, distance, speed, delay*/
+113        proc sql;
+114        CREATE TABLE Ori_del AS
+115        	SELECT P.tailnum, F.carrier, F.origin, F.dest, P.seats, F.distance, avg(F.arr_delay) AS Arrival_Delay
+116        	FROM planes_d.planes AS P, planes_d.flights AS F
+117        		WHERE P.tailnum=F.tailnum
+118        	GROUP BY P.tailnum
+119        	ORDER BY 7 DESC;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.ORI_DEL created, with 10 rows and 7 columns.
+120        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+121        run;
+122
+123        /* This query checks how distance impact arrival delay - origin, dest, distance, speed, delay*/
+124
+125
+126        proc sql outobs=100;
+127        CREATE TABLE Dist_delv2 AS
+128        	SELECT DISTINCT P.tailnum, F.carrier, F.origin, F.dest, P.seats AS total_seats, F.distance, avg(F.arr_delay) AS Arrival_Delay, avg(F.dep_delay) AS Departure_Delay
+129        	FROM planes_d.planes AS P, planes_d.flights AS F
+130        		WHERE P.tailnum=F.tailnum
+131        	GROUP BY P.tailnum
+132        	ORDER BY 7 DESC;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.DIST_DELV2 created, with 10 rows and 8 columns.
+133        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+134        run;

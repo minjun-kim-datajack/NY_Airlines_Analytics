@@ -1,0 +1,39 @@
+                                                   The Jenner System            08:39 Wednesday, December 30, 2026     1
+
+origin    Max_dewp  Min_dewp  Avg_dewp  Dep_delay  Arr_delay
+------------------------------------------------------------
+EWR             33        15     23.82       20.8       32.4
+JFK             31        18     24.85   11.66667         24
+LGA             31        18        25          4       -0.2
+
+                                                   The Jenner System            08:39 Wednesday, December 30, 2026     2
+
+origin    Max_humid  Min_humid  Avg_humid  Dep_delay  Arr_delay
+---------------------------------------------------------------
+EWR              64         49      57.08       20.8       32.4
+JFK              68         52       59.4   11.66667         24
+LGA              68         52         60          4       -0.2
+
+                                                   The Jenner System            08:39 Wednesday, December 30, 2026     3
+
+origin    Max_wind_dir  Min_wind_dir  Avg_wind_dir  Dep_delay  Arr_delay
+------------------------------------------------------------------------
+EWR                300           240           268       20.8       32.4
+JFK                320           200           260   11.66667         24
+LGA                320           200           260          4       -0.2
+
+                                                   The Jenner System            08:39 Wednesday, December 30, 2026     4
+
+origin    Max_wind_gust  Min_wind_gust  Avg_wind_gust  Dep_delay  Arr_delay
+---------------------------------------------------------------------------
+EWR                  15           10.5          12.54       20.8       32.4
+JFK                19.6            8.1       12.91667   11.66667         24
+LGA                19.6            8.1          12.88          4       -0.2
+
+                                                   The Jenner System            08:39 Wednesday, December 30, 2026     5
+
+origin    Max_precip  Min_precip  Avg_precipt  Dep_delay  Arr_delay
+-------------------------------------------------------------------
+EWR                0           0            0       20.8       32.4
+JFK              0.2           0     0.083333   11.66667         24
+LGA              0.2        0.02        0.104          4       -0.2

@@ -1,0 +1,221 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname g_a "."; /* stands in for the original C:\ path */
+NOTE: Libref G_A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_bd21c6be99fb40af8aef431cce2059a9
+3          libname planes_d ".";
+NOTE: Libref PLANES_D refers to the same physical library as G_A.
+NOTE: Libref PLANES_D was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_bd21c6be99fb40af8aef431cce2059a9
+4
+5          /* small stand-ins for the nycflights13 tables the script reads */
+6          data g_a.airlines;
+7            input carrier $ name $20.;
+8            datalines;
+12         ;
+
+NOTE: The data set G_A.AIRLINES has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+13         data g_a.airports;
+14           input faa $ name $12. lat lon alt;
+15           datalines;
+19         ;
+
+NOTE: The data set G_A.AIRPORTS has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+20         data g_a.planes;
+21           input tailnum $ year type $ manufacturer $ model $ engines seats speed engine $;
+22           datalines;
+27         ;
+
+NOTE: The data set G_A.PLANES has 4 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+28         data g_a.flights;
+29           input year month day hour carrier $ tailnum $ flight origin $ dest $ dep_delay arr_delay arr_time air_time distance time_hour $13.;
+30           datalines;
+41         ;
+
+NOTE: The data set G_A.FLIGHTS has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+42         data g_a.weather;
+43           input origin $ year month day hour temp dewp humid wind_dir wind_speed wind_gust precip pressure visib time_hour $13.;
+44           datalines;
+55         ;
+56
+
+NOTE: The data set G_A.WEATHER has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+57         PROC SQL;
+58         CREATE TABLE g_a.F_W_P_A_AR4 AS
+59         SELECT f.carrier, f.month, f.tailnum, f.dep_delay, f.arr_delay, f.flight, f.origin, f.dest, f.distance, f.time_hour, f.air_time,  w.temp, w.dewp, w.humid, w.wind_dir, w.wind_speed, w.wind_gust,
+60         w.precip, w.pressure, w.visib, p.type, p.manufacturer, p.model, p.engines, p.seats, p.engine, a.name AS airline_name,
+61         ar.name AS airport_name, ar.lat AS Latitude, ar.lon AS Longitude, ar.alt AS Airport_Altitude
+62         	FROM g_a.flights AS f, g_a.weather AS w, g_a.planes AS p, g_a.airlines AS a, g_a.airports AS ar
+63         	WHERE f.time_hour = w.time_hour
+64         	AND f.tailnum = p.tailnum
+65         	AND f.carrier = a.carrier
+66         	AND f.origin = ar.faa /*not matched to destination*/
+67         ;
+NOTE: Table G_A.F_W_P_A_AR4 created, with 16 rows and 31 columns.
+68         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.07 seconds
+      cpu time            0.07 seconds
+      
+
+69         RUN;
+70         proc SQL;
+71         create table g_a.precip_and_airport as
+72         SELECT W.precip as Precipitation, A.name as Departure_Airport,
+73         	sum(F.dep_delay) as Departure_Delay,
+74         	sum(F.air_time) as Total_air_time,
+75         	sum(F.dep_delay)/count(F.time_hour) as Average_Delay_per_Flight
+76         FROM g_a.Flights F, g_a.Weather W, g_a.Airports A
+77         WHERE W.year = F.year
+78         AND W.month = F.month
+79         AND W.day = F.day
+80         AND F.origin = A.faa
+81         GROUP BY 1,2
+82         ORDER BY 1 desc;
+NOTE: Table G_A.PRECIP_AND_AIRPORT created, with 14 rows and 5 columns.
+83         quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+84         run;
+85
+86         proc SQL;
+87         create table g_a.humid_and_airport as
+88         SELECT w.humid as Humidity, A.name as Departure_Airport,
+89         	sum(F.dep_delay) as Departure_Delay,
+90         	sum(F.air_time) as Total_air_time,
+91         	sum(F.dep_delay)/count(F.time_hour) as Average_Delay_per_Flight
+92         FROM g_a.Flights F, g_a.Weather W, g_a.Airports A
+93         WHERE W.year = F.year
+94         AND W.month = F.month
+95         AND W.day = F.day
+96         AND F.origin = A.faa
+97         GROUP BY 1,2
+98         ORDER BY 1 desc;
+NOTE: Table G_A.HUMID_AND_AIRPORT created, with 20 rows and 5 columns.
+99         quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+100        run;
+101
+102        proc SQL;
+103        create table g_a.dewp_and_airport as
+104        SELECT W.dewp as Dew_point, A.name as Departure_Airport,
+105        	sum(F.dep_delay) as Departure_Delay,
+106        	sum(F.air_time) as Total_air_time,
+107        	sum(F.dep_delay)/count(F.time_hour) as Average_Delay_per_Flight
+108        FROM g_a.Flights F, g_a.Weather W, g_a.Airports A
+109        WHERE W.year = F.year
+110        AND W.month = F.month
+111        AND W.day = F.day
+112        AND F.origin = A.faa
+113        GROUP BY 1,2
+114        ORDER BY 1 desc;
+NOTE: Table G_A.DEWP_AND_AIRPORT created, with 20 rows and 5 columns.
+115        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+116        run;
+117
+118        proc SQL;
+119        create table g_a.temp_and_airport as
+120        SELECT W.temp as Temperature, A.name as Departure_Airport,
+121        	sum(F.dep_delay) as Departure_Delay,
+122        	sum(F.air_time) as Total_air_time,
+123        	sum(F.dep_delay)/count(F.time_hour) as Average_Delay_per_Flight
+124        FROM g_a.Flights F, g_a.Weather W, g_a.Airports A
+125        WHERE W.year = F.year
+126        AND W.month = F.month
+127        AND W.day = F.day
+128        AND F.origin = A.faa
+129        GROUP BY 1,2
+130        ORDER BY 1 desc;
+NOTE: Table G_A.TEMP_AND_AIRPORT created, with 20 rows and 5 columns.
+131        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+132        run;
+133
+134        proc SQL;
+135        create table g_a.pressure_and_airport as
+136        SELECT W.pressure as Pressure, A.name as Departure_Airport,
+137        	sum(F.dep_delay) as Departure_Delay,
+138        	sum(F.air_time) as Total_air_time,
+139        	sum(F.dep_delay)/count(F.time_hour) as Average_Delay_per_Flight
+140        FROM g_a.Flights F, g_a.Weather W, g_a.Airports A
+141        WHERE W.year = F.year
+142        AND W.month = F.month
+143        AND W.day = F.day
+144        AND F.origin = A.faa
+145        GROUP BY 1,2
+146        ORDER BY 1 desc;
+NOTE: Table G_A.PRESSURE_AND_AIRPORT created, with 20 rows and 5 columns.
+147        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+148        run;
+149
+150        proc SQL;
+151        create table g_a.visib_and_airport as
+152        SELECT visib as Visbility, A.name as Departure_Airport,
+153        	sum(F.dep_delay) as Departure_Delay,
+154        	sum(F.air_time) as Total_air_time,
+155        	sum(F.dep_delay)/count(F.time_hour) as Average_Delay_per_Flight
+156        FROM g_a.Flights F, g_a.Weather W, g_a.Airports A
+157        WHERE W.year = F.year
+158        AND W.month = F.month
+159        AND W.day = F.day
+160        AND F.origin = A.faa
+161        GROUP BY 1,2
+162        ORDER BY 1 desc;
+NOTE: Table G_A.VISIB_AND_AIRPORT created, with 12 rows and 5 columns.
+163        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+164        run;
+165
+166        /*Planes*/

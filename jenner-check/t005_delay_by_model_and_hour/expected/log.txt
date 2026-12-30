@@ -1,0 +1,135 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname g_a "."; /* stands in for the original C:\ path */
+NOTE: Libref G_A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_43e5977e81844f57bcd6ceb5bd952732
+3          libname planes_d ".";
+NOTE: Libref PLANES_D refers to the same physical library as G_A.
+NOTE: Libref PLANES_D was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_43e5977e81844f57bcd6ceb5bd952732
+4
+5          /* small stand-ins for the nycflights13 tables the script reads */
+6          data g_a.airlines;
+7            input carrier $ name $20.;
+8            datalines;
+12         ;
+
+NOTE: The data set G_A.AIRLINES has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+13         data g_a.airports;
+14           input faa $ name $12. lat lon alt;
+15           datalines;
+19         ;
+
+NOTE: The data set G_A.AIRPORTS has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+20         data g_a.planes;
+21           input tailnum $ year type $ manufacturer $ model $ engines seats speed engine $;
+22           datalines;
+27         ;
+
+NOTE: The data set G_A.PLANES has 4 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+28         data g_a.flights;
+29           input year month day hour carrier $ tailnum $ flight origin $ dest $ dep_delay arr_delay arr_time air_time distance time_hour $13.;
+30           datalines;
+41         ;
+
+NOTE: The data set G_A.FLIGHTS has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+42         data g_a.weather;
+43           input origin $ year month day hour temp dewp humid wind_dir wind_speed wind_gust precip pressure visib time_hour $13.;
+44           datalines;
+55         ;
+56
+
+NOTE: The data set G_A.WEATHER has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+57         PROC SQL;
+58         CREATE TABLE g_a.F_W_P_A_AR4 AS
+59         SELECT f.carrier, f.month, f.tailnum, f.dep_delay, f.arr_delay, f.flight, f.origin, f.dest, f.distance, f.time_hour, f.air_time,  w.temp, w.dewp, w.humid, w.wind_dir, w.wind_speed, w.wind_gust,
+60         w.precip, w.pressure, w.visib, p.type, p.manufacturer, p.model, p.engines, p.seats, p.engine, a.name AS airline_name,
+61         ar.name AS airport_name, ar.lat AS Latitude, ar.lon AS Longitude, ar.alt AS Airport_Altitude
+62         	FROM g_a.flights AS f, g_a.weather AS w, g_a.planes AS p, g_a.airlines AS a, g_a.airports AS ar
+63         	WHERE f.time_hour = w.time_hour
+64         	AND f.tailnum = p.tailnum
+65         	AND f.carrier = a.carrier
+66         	AND f.origin = ar.faa /*not matched to destination*/
+67         ;
+NOTE: Table G_A.F_W_P_A_AR4 created, with 16 rows and 31 columns.
+68         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.07 seconds
+      cpu time            0.07 seconds
+      
+
+69         RUN;
+70         proc sql;
+71         CREATE TABLE R4 AS
+72         SELECT model, AVG(dep_delay) as delay
+73             FROM g_a.F_W_P_A_AR4
+74             GROUP BY model
+75             ORDER BY 2 DESC
+76         ;
+NOTE: Table WORK.R4 created, with 4 rows and 2 columns.
+77         quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+78         /*dept delay per hour*/
+79         PROC SQL;
+80         CREATE TABLE bbB AS
+81         SELECT dest, hour, AVG(dep_delay) as avg_del
+82         	FROM g_a.flights
+83         	GROUP BY dest
+84         	ORDER BY  avg_del DESC
+85         ;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.BBB created, with 10 rows and 3 columns.
+86         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+87
+88         /*dept delay per hour*/
+89         PROC SQL;
+90         CREATE TABLE g_a.delay_hour AS
+91         SELECT hour, AVG(dep_delay) as avg_del
+92         	FROM g_a.flights
+93         	GROUP BY hour
+94         	ORDER BY  avg_del DESC
+95         ;
+NOTE: Table G_A.DELAY_HOUR created, with 7 rows and 2 columns.
+96         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+97         /****************************************************/

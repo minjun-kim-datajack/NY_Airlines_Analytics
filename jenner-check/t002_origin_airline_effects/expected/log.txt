@@ -1,0 +1,329 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname g_a "."; /* stands in for the original C:\ path */
+NOTE: Libref G_A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_ab9c61cf916241cf8ef30c6d35a566dc
+3          libname planes_d ".";
+NOTE: Libref PLANES_D refers to the same physical library as G_A.
+NOTE: Libref PLANES_D was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_ab9c61cf916241cf8ef30c6d35a566dc
+4
+5          /* small stand-ins for the nycflights13 tables the script reads */
+6          data g_a.airlines;
+7            input carrier $ name $20.;
+8            datalines;
+12         ;
+
+NOTE: The data set G_A.AIRLINES has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+13         data g_a.airports;
+14           input faa $ name $12. lat lon alt;
+15           datalines;
+19         ;
+
+NOTE: The data set G_A.AIRPORTS has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+20         data g_a.planes;
+21           input tailnum $ year type $ manufacturer $ model $ engines seats speed engine $;
+22           datalines;
+27         ;
+
+NOTE: The data set G_A.PLANES has 4 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+28         data g_a.flights;
+29           input year month day hour carrier $ tailnum $ flight origin $ dest $ dep_delay arr_delay arr_time air_time distance time_hour $13.;
+30           datalines;
+41         ;
+
+NOTE: The data set G_A.FLIGHTS has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+42         data g_a.weather;
+43           input origin $ year month day hour temp dewp humid wind_dir wind_speed wind_gust precip pressure visib time_hour $13.;
+44           datalines;
+55         ;
+56
+
+NOTE: The data set G_A.WEATHER has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+57         PROC SQL;
+58         CREATE TABLE g_a.F_W_P_A_AR4 AS
+59         SELECT f.carrier, f.month, f.tailnum, f.dep_delay, f.arr_delay, f.flight, f.origin, f.dest, f.distance, f.time_hour, f.air_time,  w.temp, w.dewp, w.humid, w.wind_dir, w.wind_speed, w.wind_gust,
+60         w.precip, w.pressure, w.visib, p.type, p.manufacturer, p.model, p.engines, p.seats, p.engine, a.name AS airline_name,
+61         ar.name AS airport_name, ar.lat AS Latitude, ar.lon AS Longitude, ar.alt AS Airport_Altitude
+62         	FROM g_a.flights AS f, g_a.weather AS w, g_a.planes AS p, g_a.airlines AS a, g_a.airports AS ar
+63         	WHERE f.time_hour = w.time_hour
+64         	AND f.tailnum = p.tailnum
+65         	AND f.carrier = a.carrier
+66         	AND f.origin = ar.faa /*not matched to destination*/
+67         ;
+NOTE: Table G_A.F_W_P_A_AR4 created, with 16 rows and 31 columns.
+68         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.07 seconds
+      cpu time            0.07 seconds
+      
+
+69         RUN;
+70         PROC SQL;
+71         CREATE TABLE g_a.origin_total_rain AS
+72         	SELECT origin, SUM(precip) as Total_rain, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+73         	FROM g_a.f_w_p_a_ar4
+74         	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_TOTAL_RAIN created, with 3 rows and 4 columns.
+75         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+76         RUN;
+77
+78         /*Effect of wind_gust on delays*/
+79         PROC SQL;
+80         CREATE TABLE g_a.origin_wind_gust AS
+81         	SELECT origin, AVG(wind_gust) as Wind_gust, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+82         	FROM g_a.f_w_p_a_ar4
+83         	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_WIND_GUST created, with 3 rows and 4 columns.
+84         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+85         RUN;
+86
+87         /*Effect of wind_dir on delays*/
+88         PROC SQL;
+89         CREATE TABLE g_a.origin_wind_dir AS
+90         	SELECT origin, AVG(wind_dir) as Wind_dir, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+91         	FROM g_a.f_w_p_a_ar4
+92         	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_WIND_DIR created, with 3 rows and 4 columns.
+93         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+94         RUN;
+95
+96         /*Effect of pressure on delays*/
+97         PROC SQL;
+98         CREATE TABLE g_a.origin_pressure AS
+99         	SELECT origin, AVG(pressure) as Pressure, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+100        	FROM g_a.f_w_p_a_ar4
+101        	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_PRESSURE created, with 3 rows and 4 columns.
+102        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+103        RUN;
+104
+105
+106        /*Effect of precipitation on delays*/
+107        PROC SQL;
+108        CREATE TABLE g_a.origin_total_rain AS
+109        	SELECT origin, SUM(precip) as Total_rain, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+110        	FROM g_a.f_w_p_a_ar4
+111        	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_TOTAL_RAIN created, with 3 rows and 4 columns.
+112        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+113        RUN;
+114
+115        /*Effect of wind_gust on delays*/
+116        PROC SQL;
+117        CREATE TABLE g_a.origin_wind_gust AS
+118        	SELECT origin, AVG(wind_gust) as Wind_gust, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+119        	FROM g_a.f_w_p_a_ar4
+120        	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_WIND_GUST created, with 3 rows and 4 columns.
+121        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+122        RUN;
+123
+124        /*Effect of wind_dir on delays*/
+125        PROC SQL;
+126        CREATE TABLE g_a.origin_wind_dir AS
+127        	SELECT origin, AVG(wind_dir) as Wind_dir, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+128        	FROM g_a.f_w_p_a_ar4
+129        	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_WIND_DIR created, with 3 rows and 4 columns.
+130        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+131        RUN;
+132
+133        /*Effect of pressure on delays*/
+134        PROC SQL;
+135        CREATE TABLE g_a.origin_pressure AS
+136        	SELECT origin, AVG(pressure) as Pressure, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+137        	FROM g_a.f_w_p_a_ar4
+138        	GROUP BY origin;
+NOTE: Table G_A.ORIGIN_PRESSURE created, with 3 rows and 4 columns.
+139        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+140        RUN;
+141
+142        /*airline_name*/
+143        /*Effect of precipitation on delays*/
+144        PROC SQL;
+145        CREATE TABLE g_a.airline_name_total_rain AS
+146        	SELECT airline_name, SUM(precip) as Total_rain, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+147        	FROM g_a.f_w_p_a_ar4
+148        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_TOTAL_RAIN created, with 3 rows and 4 columns.
+149        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+150        RUN;
+151
+152        /*Effect of wind_gust on delays*/
+153        PROC SQL;
+154        CREATE TABLE g_a.airline_name_wind_gust AS
+155        	SELECT airline_name, AVG(wind_gust) as Wind_gust, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+156        	FROM g_a.f_w_p_a_ar4
+157        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_WIND_GUST created, with 3 rows and 4 columns.
+158        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+159        RUN;
+160
+161        /*Effect of wind_dir on delays*/
+162        PROC SQL;
+163        CREATE TABLE g_a.airline_name_wind_dir AS
+164        	SELECT airline_name, AVG(wind_dir) as Wind_dir, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+165        	FROM g_a.f_w_p_a_ar4
+166        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_WIND_DIR created, with 3 rows and 4 columns.
+167        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+168        RUN;
+169
+170        /*Effect of pressure on delays*/
+171        PROC SQL;
+172        CREATE TABLE g_a.airline_name_pressure AS
+173        	SELECT airline_name, AVG(pressure) as Pressure, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+174        	FROM g_a.f_w_p_a_ar4
+175        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_PRESSURE created, with 3 rows and 4 columns.
+176        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+177        RUN;
+178
+179
+180        /*Effect of precipitation on delays*/
+181        PROC SQL;
+182        CREATE TABLE g_a.airline_name_total_rain AS
+183        	SELECT airline_name, SUM(precip) as Total_rain, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+184        	FROM g_a.f_w_p_a_ar4
+185        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_TOTAL_RAIN created, with 3 rows and 4 columns.
+186        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+187        RUN;
+188
+189        /*Effect of wind_gust on delays*/
+190        PROC SQL;
+191        CREATE TABLE g_a.airline_name_wind_gust AS
+192        	SELECT airline_name, AVG(wind_gust) as Wind_gust, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+193        	FROM g_a.f_w_p_a_ar4
+194        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_WIND_GUST created, with 3 rows and 4 columns.
+195        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+196        RUN;
+197
+198        /*Effect of wind_dir on delays*/
+199        PROC SQL;
+200        CREATE TABLE g_a.airline_name_wind_dir AS
+201        	SELECT airline_name, AVG(wind_dir) as Wind_dir, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+202        	FROM g_a.f_w_p_a_ar4
+203        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_WIND_DIR created, with 3 rows and 4 columns.
+204        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+205        RUN;
+206
+207        /*Effect of pressure on delays*/
+208        PROC SQL;
+209        CREATE TABLE g_a.airline_name_pressure AS
+210        	SELECT airline_name, AVG(pressure) as Pressure, AVG(dep_delay) as Avg_dep_delay, AVG(arr_delay) as Avg_arr_delay
+211        	FROM g_a.f_w_p_a_ar4
+212        	GROUP BY airline_name;
+NOTE: Table G_A.AIRLINE_NAME_PRESSURE created, with 3 rows and 4 columns.
+213        QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+214        RUN;

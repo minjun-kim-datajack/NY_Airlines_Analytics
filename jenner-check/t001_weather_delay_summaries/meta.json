@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_weather_delay_summaries",
+  "source_file": "Code/BRT Group Assignment - code.sas",
+  "source_blob_sha": "60a64b3fc5ed144cf9921db438a223a94f6b013a",
+  "source_commit": "f48ab8f6bdd91777ad5dc71b9b44263c367b56cc",
+  "notes": "Merge of flights/weather/planes/airlines/airports plus per-origin weather summaries (dewpoint to precip); lines 5-17 and 34-75 verbatim; mock nycflights13-shaped tables and libname redirect in autoexec; the Temperature query (HAVING with no condition) is not included"
+}

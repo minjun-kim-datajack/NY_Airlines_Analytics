@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-30T08:39:09.093619Z",
+  "_captured_run_id": "r_ab9c61cf916241cf8ef30c6d35a566dc",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Table G_A.F_W_P_A_AR4 created, with 16 rows and 31 columns.",
+    "NOTE: Table G_A.ORIGIN_TOTAL_RAIN created, with 3 rows and 4 columns.",
+    "NOTE: Table G_A.ORIGIN_WIND_GUST created, with 3 rows and 4 columns.",
+    "NOTE: Table G_A.ORIGIN_WIND_DIR created, with 3 rows and 4 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
